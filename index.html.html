@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Allaria – Prospectos Santa Fe</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --allaria:#1a3a5c;--allaria2:#1e4d7b;--gold:#c9a84c;--gold2:#e8c96a;
+  --bg:#f4f6f9;--card:#fff;--text:#1a2535;--muted:#6b7a8d;--border:#dde2ea;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--allaria);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0;z-index:1000}
+.logo{font-size:1.2rem;font-weight:700}.logo span{color:var(--gold)}
+header p{font-size:.72rem;opacity:.65;margin-top:1px}
+.hstats{margin-left:auto;display:flex;gap:18px}
+.hs{text-align:right}.hs strong{display:block;font-size:1rem;color:var(--gold2)}.hs small{font-size:.65rem;opacity:.7}
+.app{display:flex;flex:1;overflow:hidden}
+aside{width:300px;min-width:260px;display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--border);overflow:hidden;z-index:900}
+.sb-head{padding:10px 14px;background:var(--allaria);color:#fff;flex-shrink:0}
+.sb-head h3{font-size:.85rem;font-weight:600}.sb-head p{font-size:.68rem;opacity:.65}
+.filters{padding:10px 12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0;border-bottom:1px solid var(--border)}
+.fg label{font-size:.66rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:3px}
+.fg select,.fg input[type=text]{width:100%;border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:.78rem;color:var(--text);background:#fff;outline:none}
+.fg select:focus,.fg input:focus{border-color:var(--allaria2)}
+.btn-row{display:flex;gap:6px;padding:8px 12px;flex-shrink:0;border-bottom:1px solid var(--border)}
+.btn{flex:1;padding:6px;border-radius:6px;border:1px solid var(--border);font-size:.75rem;cursor:pointer;text-align:center;background:#fff;color:var(--muted)}
+.btn:hover{border-color:var(--allaria2);color:var(--allaria2)}
+.btn.primary{background:var(--allaria);color:#fff;border-color:var(--allaria)}
+.btn.primary:hover{background:var(--allaria2)}
+.list-head{padding:7px 12px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.list-head strong{font-size:.78rem}.list-head span{font-size:.7rem;color:var(--muted)}
+.prospect-list{overflow-y:auto;flex:1}
+.pi{padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.pi:hover,.pi.active{background:#eef2f8}
+.pi-name{font-size:.78rem;font-weight:600;color:var(--allaria);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi-meta{font-size:.68rem;color:var(--muted);margin-top:2px;display:flex;gap:6px;align-items:center}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.badge{border-radius:4px;padding:1px 5px;font-size:.62rem;font-weight:700}
+.map-wrap{flex:1;position:relative}
+#map{width:100%;height:100%}
+#geo-bar{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--allaria);color:#fff;padding:7px 16px;border-radius:20px;font-size:.75rem;z-index:1000;display:none;align-items:center;gap:8px;box-shadow:0 2px 12px rgba(0,0,0,.3);white-space:nowrap}
+#geo-bar .spinner{width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lf-popup .leaflet-popup-content-wrapper{border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.2);padding:0;overflow:hidden;min-width:240px}
+.lf-popup .leaflet-popup-content{margin:0}
+.pop-head{background:var(--allaria);color:#fff;padding:10px 14px}
+.pop-head strong{display:block;font-size:.85rem;margin-bottom:2px}
+.pop-head small{font-size:.7rem;opacity:.7}
+.pop-body{padding:10px 14px;font-size:.78rem}
+.pop-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)}
+.pop-row:last-child{border:none}
+.pop-row .lbl{color:var(--muted)}.pop-row .val{font-weight:600;text-align:right;max-width:160px;word-break:break-word}
+.pop-actions{padding:8px 14px;display:flex;gap:5px;border-top:1px solid var(--border);flex-wrap:wrap}
+.pop-btn{flex:1;min-width:70px;padding:5px 3px;border-radius:6px;border:1px solid var(--border);font-size:.7rem;cursor:pointer;text-align:center;background:#fff;color:var(--text)}
+.pop-btn.s1{background:#fff3e0;color:#e65100;border-color:#ffcc80}
+.pop-btn.s2{background:#e3f2fd;color:#1565c0;border-color:#90caf9}
+.pop-btn.s3{background:#f3e5f5;color:#6a1b9a;border-color:#ce93d8}
+.pop-btn.s4{background:#e8f5e9;color:#2e7d32;border-color:#a5d6a7}
+.legend{position:absolute;bottom:24px;right:10px;background:rgba(255,255,255,.95);border-radius:8px;padding:10px 13px;font-size:.7rem;z-index:999;box-shadow:0 2px 10px rgba(0,0,0,.15);border:1px solid var(--border)}
+.legend h4{font-size:.67rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+.leg-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+/* loading screen */
+#loading{position:fixed;inset:0;background:var(--allaria);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;color:#fff;gap:16px}
+#loading .logo-big{font-size:2rem;font-weight:700}.logo-big span{color:var(--gold)}
+#loading p{font-size:.85rem;opacity:.7}
+#loading .bar{width:220px;height:4px;background:rgba(255,255,255,.2);border-radius:4px;overflow:hidden}
+#loading .bar-fill{height:100%;background:var(--gold);border-radius:4px;animation:load 2s ease-in-out infinite}
+@keyframes load{0%{width:0%}100%{width:100%}}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="logo-big">Allaria <span>+</span></div>
+  <p>Cargando prospectos desde Google Sheets...</p>
+  <div class="bar"><div class="bar-fill"></div></div>
+</div>
+
+<header>
+  <div><div class="logo">Allaria <span>+</span></div><p>CRM Geográfico · Prospectos Santa Fe</p></div>
+  <div class="hstats">
+    <div class="hs"><strong id="hs-total">0</strong><small>Prospectos</small></div>
+    <div class="hs"><strong id="hs-geo">0</strong><small>Geolocalizados</small></div>
+    <div class="hs"><strong id="hs-conv">0</strong><small>Convertidos</small></div>
+  </div>
+</header>
+<div class="app">
+  <aside>
+    <div class="sb-head"><h3>Filtros</h3><p>Filtrá prospectos en el mapa</p></div>
+    <div class="filters">
+      <div class="fg"><label>Buscar empresa</label><input type="text" id="f-search" placeholder="Nombre o ciudad..."/></div>
+      <div class="fg"><label>Ciudad</label><select id="f-city"><option value="">Todas</option></select></div>
+      <div class="fg"><label>Estado</label>
+        <select id="f-status">
+          <option value="">Todos</option>
+          <option value="sin-contacto">Sin contacto</option>
+          <option value="contactado">Contactado</option>
+          <option value="en-proceso">En proceso</option>
+          <option value="convertido">Convertido</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btn-reset">↺ Limpiar</button>
+      <button class="btn primary" id="btn-reload">↻ Actualizar</button>
+    </div>
+    <div class="list-head"><strong id="list-count">0 prospectos</strong><span id="list-geo-count">0 en mapa</span></div>
+    <div class="prospect-list" id="prospect-list"></div>
+  </aside>
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div id="geo-bar"><div class="spinner"></div><span id="geo-txt">Geolocalizando...</span></div>
+    <div class="legend">
+      <h4>Estado</h4>
+      <div class="leg-row"><div class="leg-dot" style="background:#78909c"></div><span>Sin contacto</span></div>
+      <div class="leg-row"><div class="leg-dot" style="background:#f57c00"></div><span>Contactado</span></div>
+      <div class="leg-row"><div class="leg-dot" style="background:#1565c0"></div><span>En proceso</span></div>
+      <div class="leg-row"><div class="leg-dot" style="background:#6a1b9a"></div><span>Reunión agendada</span></div>
+      <div class="leg-row"><div class="leg-dot" style="background:#2e7d32"></div><span>Convertido</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQVig7DeMfOJ4K5xHGaZUM9PEhVbr9eFoJffs0jl3lRehV98ycj1UKFXq8q_qvvkDLb4E6UA1peCktm/pub?gid=0&single=true&output=csv';
+
+const STATUS = {
+  'sin-contacto': {label:'Sin contacto', color:'#78909c', bg:'#eceff1'},
+  'contactado':   {label:'Contactado',   color:'#f57c00', bg:'#fff3e0'},
+  'en-proceso':   {label:'En proceso',   color:'#1565c0', bg:'#e3f2fd'},
+  'reunion':      {label:'Reunión agend.',color:'#6a1b9a', bg:'#f3e5f5'},
+  'convertido':   {label:'Convertido',   color:'#2e7d32', bg:'#e8f5e9'},
+};
+
+// Cache geo coords in localStorage so we don't re-geocode on every reload
+function geoCache(){ try{ return JSON.parse(localStorage.getItem('allaria_geo')||'{}'); }catch(e){return {};} }
+function saveGeoCache(c){ try{ localStorage.setItem('allaria_geo', JSON.stringify(c)); }catch(e){} }
+// Cache status overrides locally (Sheet is source of truth but local changes persist)
+function statusCache(){ try{ return JSON.parse(localStorage.getItem('allaria_status')||'{}'); }catch(e){return {};} }
+function saveStatusCache(c){ try{ localStorage.setItem('allaria_status', JSON.stringify(c)); }catch(e){} }
+
+let PROSPECTS = [];
+let activeId = null;
+const markers = {};
+
+// ── MAP INIT ────────────────────────────────────────────────────────────────
+const map = L.map('map',{zoomControl:true}).setView([-31.6, -60.7], 7);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  attribution:'© OpenStreetMap', maxZoom:19
+}).addTo(map);
+
+function makeIcon(status){
+  const c = STATUS[status]?.color || '#78909c';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34">
+    <path d="M13 0C5.82 0 0 5.82 0 13c0 8.66 13 21 13 21S26 21.66 26 13C26 5.82 20.18 0 13 0z" fill="${c}" stroke="#fff" stroke-width="1.8"/>
+    <circle cx="13" cy="13" r="4.5" fill="#fff" opacity="0.9"/>
+  </svg>`;
+  return L.divIcon({html:svg, className:'', iconSize:[26,34], iconAnchor:[13,34], popupAnchor:[0,-36]});
+}
+
+function buildPopup(p){
+  const s = STATUS[p.status] || STATUS['sin-contacto'];
+  return `
+  <div class="pop-head"><strong>${p.nombre}</strong><small>${p.tipo} · CUIT ${p.cuit}</small></div>
+  <div class="pop-body">
+    <div class="pop-row"><span class="lbl">Ciudad</span><span class="val">${p.ciudad}</span></div>
+    <div class="pop-row"><span class="lbl">Dirección</span><span class="val">${p.direccion}</span></div>
+    <div class="pop-row"><span class="lbl">Teléfono</span><span class="val">${p.telefono||'—'}</span></div>
+    <div class="pop-row"><span class="lbl">Estado</span><span class="val" style="color:${s.color}">${s.label}</span></div>
+    ${p.notas?`<div class="pop-row"><span class="lbl">Notas</span><span class="val">${p.notas}</span></div>`:''}
+  </div>
+  <div class="pop-actions">
+    <button class="pop-btn s1" onclick="setStatus(${p.id},'contactado')">Contactado</button>
+    <button class="pop-btn s2" onclick="setStatus(${p.id},'en-proceso')">En proceso</button>
+    <button class="pop-btn s3" onclick="setStatus(${p.id},'reunion')">Reunión</button>
+    <button class="pop-btn s4" onclick="setStatus(${p.id},'convertido')">Convertido</button>
+  </div>`;
+}
+
+function addMarker(p){
+  if(!p.lat || !p.lng) return;
+  if(markers[p.id]) markers[p.id].remove();
+  const m = L.marker([p.lat, p.lng], {icon: makeIcon(p.status)});
+  m.bindPopup(buildPopup(p), {className:'lf-popup', maxWidth:290});
+  m.on('click', ()=>{ highlightItem(p.id); });
+  m.addTo(map);
+  markers[p.id] = m;
+}
+
+function setStatus(id, status){
+  const p = PROSPECTS.find(x=>x.id===id);
+  if(!p) return;
+  p.status = status;
+  // save override locally
+  const sc = statusCache();
+  sc[p.cuit] = status;
+  saveStatusCache(sc);
+  if(markers[id]){
+    markers[id].setIcon(makeIcon(status));
+    markers[id].setPopupContent(buildPopup(p));
+  }
+  renderList();
+  updateStats();
+}
+window.setStatus = setStatus;
+
+// ── CSV PARSE ───────────────────────────────────────────────────────────────
+function parseCSV(text){
+  const lines = text.trim().split('\n');
+  const sep = lines[0].includes('\t') ? '\t' : ',';
+  const headers = lines[0].split(sep).map(h=>h.trim().replace(/^"|"$/g,'').toLowerCase());
+  const idx = h => headers.indexOf(h);
+  const sc = statusCache();
+  return lines.slice(1).filter(l=>l.trim()).map((line, i)=>{
+    // handle quoted fields
+    const cols = line.match(/(".*?"|[^,\t]+|(?<=,)(?=,)|^(?=,)|(?<=,)$)/g)||line.split(sep);
+    const get = h => (cols[idx(h)]||'').replace(/^"|"$/g,'').trim();
+    const cuit = get('cuit');
+    const statusFromSheet = get('status')||'sin-contacto';
+    // local override wins over sheet value
+    const status = sc[cuit] || statusFromSheet;
+    return {
+      id: i,
+      nombre: get('nombre'),
+      tipo: get('tipo'),
+      cuit,
+      direccion: get('direccion'),
+      ciudad: get('ciudad'),
+      cp: get('cp'),
+      telefono: get('telefono'),
+      status,
+      notas: get('notas')||'',
+      lat: parseFloat(get('lat'))||null,
+      lng: parseFloat(get('lng'))||null,
+      geocoded: !!(parseFloat(get('lat')) && parseFloat(get('lng'))),
+    };
+  });
+}
+
+// ── GEOCODING ───────────────────────────────────────────────────────────────
+let geoQueue = [], geoRunning = false;
+
+async function geocodeOne(p){
+  const cache = geoCache();
+  const key = p.cuit || `${p.nombre}-${p.ciudad}`;
+  if(cache[key]){
+    p.lat = cache[key].lat; p.lng = cache[key].lng; p.geocoded = true;
+    addMarker(p);
+    document.getElementById('hs-geo').textContent = PROSPECTS.filter(x=>x.geocoded).length;
+    return;
+  }
+  const q = encodeURIComponent(`${p.direccion}, ${p.ciudad}, Santa Fe, Argentina`);
+  try{
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${q}&format=json&limit=1`,
+      {headers:{'Accept-Language':'es', 'User-Agent':'Allaria-CRM/1.0'}});
+    const d = await r.json();
+    if(d.length>0){
+      p.lat = parseFloat(d[0].lat); p.lng = parseFloat(d[0].lon); p.geocoded = true;
+      cache[key] = {lat:p.lat, lng:p.lng};
+      saveGeoCache(cache);
+      addMarker(p);
+      document.getElementById('hs-geo').textContent = PROSPECTS.filter(x=>x.geocoded).length;
+    }
+  }catch(e){}
+}
+
+async function runGeoQueue(){
+  if(geoRunning) return;
+  geoRunning = true;
+  const bar = document.getElementById('geo-bar');
+  const txt = document.getElementById('geo-txt');
+  bar.style.display = 'flex';
+  let done = 0, total = geoQueue.length;
+  while(geoQueue.length > 0){
+    const p = geoQueue.shift(); done++;
+    txt.textContent = `Geolocalizando ${done}/${total}: ${p.ciudad}...`;
+    await geocodeOne(p);
+    await new Promise(r=>setTimeout(r, 1150));
+  }
+  bar.style.display = 'none';
+  geoRunning = false;
+  renderList(); updateStats();
+}
+
+function startGeocoding(list){
+  // Already geocoded from cache → add marker immediately
+  list.forEach(p=>{ if(p.geocoded) addMarker(p); });
+  // Queue the rest
+  const toGeo = list.filter(p=>!p.geocoded);
+  geoQueue.push(...toGeo);
+  if(toGeo.length > 0 && !geoRunning) runGeoQueue();
+}
+
+// ── LOAD DATA ───────────────────────────────────────────────────────────────
+async function loadData(){
+  try{
+    const r = await fetch(SHEET_URL);
+    const text = await r.text();
+    PROSPECTS = parseCSV(text);
+    populateCities();
+    renderList();
+    updateStats();
+    startGeocoding(PROSPECTS);
+    document.getElementById('loading').style.display = 'none';
+  }catch(e){
+    document.getElementById('loading').innerHTML =
+      `<div class="logo-big">Allaria <span>+</span></div><p style="color:#f8b;">Error al cargar el Sheet. Verificá la URL de publicación.</p>`;
+  }
+}
+
+// ── FILTERS ─────────────────────────────────────────────────────────────────
+function getFiltered(){
+  const q = (document.getElementById('f-search').value||'').toLowerCase();
+  const city = document.getElementById('f-city').value;
+  const status = document.getElementById('f-status').value;
+  return PROSPECTS.filter(p=>{
+    if(q && !p.nombre.toLowerCase().includes(q) && !p.ciudad.toLowerCase().includes(q)) return false;
+    if(city && p.ciudad !== city) return false;
+    if(status && p.status !== status) return false;
+    return true;
+  });
+}
+
+function applyFilters(){
+  const flt = getFiltered();
+  PROSPECTS.forEach(p=>{
+    if(!markers[p.id]) return;
+    if(flt.find(x=>x.id===p.id)){ if(!map.hasLayer(markers[p.id])) markers[p.id].addTo(map); }
+    else { if(map.hasLayer(markers[p.id])) markers[p.id].remove(); }
+  });
+  renderList(flt);
+}
+
+['f-search','f-city','f-status'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', applyFilters);
+  document.getElementById(id).addEventListener('change', applyFilters);
+});
+document.getElementById('btn-reset').addEventListener('click',()=>{
+  ['f-search','f-city','f-status'].forEach(id=>{ const el=document.getElementById(id); el.tagName==='SELECT'?el.value='':el.value=''; });
+  document.getElementById('f-search').value='';
+  document.getElementById('f-city').value='';
+  document.getElementById('f-status').value='';
+  applyFilters();
+});
+document.getElementById('btn-reload').addEventListener('click',()=>{
+  Object.values(markers).forEach(m=>m.remove());
+  Object.keys(markers).forEach(k=>delete markers[k]);
+  document.getElementById('loading').style.display='flex';
+  loadData();
+});
+
+// ── LIST ────────────────────────────────────────────────────────────────────
+function renderList(flt){
+  flt = flt || getFiltered();
+  const list = document.getElementById('prospect-list');
+  list.innerHTML = '';
+  document.getElementById('list-count').textContent = `${flt.length} prospectos`;
+  document.getElementById('list-geo-count').textContent = `${flt.filter(p=>p.geocoded).length} en mapa`;
+  flt.forEach(p=>{
+    const s = STATUS[p.status] || STATUS['sin-contacto'];
+    const div = document.createElement('div');
+    div.className = 'pi' + (activeId===p.id ? ' active' : '');
+    div.innerHTML = `<div class="pi-name">${p.nombre}</div>
+      <div class="pi-meta">
+        <div class="status-dot" style="background:${s.color}"></div>
+        <span>${p.ciudad}</span>
+        <span class="badge" style="background:${s.bg};color:${s.color}">${s.label}</span>
+        ${!p.geocoded ? '<span style="opacity:.4;font-size:.62rem">⏳</span>' : ''}
+      </div>`;
+    div.addEventListener('click',()=>{
+      highlightItem(p.id);
+      if(markers[p.id]){ map.setView([p.lat,p.lng],15); markers[p.id].openPopup(); }
+    });
+    list.appendChild(div);
+  });
+}
+
+function highlightItem(id){ activeId=id; renderList(); }
+
+// ── STATS ────────────────────────────────────────────────────────────────────
+function updateStats(){
+  document.getElementById('hs-total').textContent = PROSPECTS.length;
+  document.getElementById('hs-geo').textContent = PROSPECTS.filter(p=>p.geocoded).length;
+  document.getElementById('hs-conv').textContent = PROSPECTS.filter(p=>p.status==='convertido').length;
+}
+
+function populateCities(){
+  const sel = document.getElementById('f-city');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>';
+  [...new Set(PROSPECTS.map(p=>p.ciudad))].sort().forEach(c=>{
+    const o = document.createElement('option'); o.value=c; o.textContent=c; sel.appendChild(o);
+  });
+  sel.value = cur;
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>
